@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test: automatische assistent groothandel</title>
+<meta name="claude:search" content="A test chat screen for a wholesale business, styled like a phone messenger. Customers ask in Dutch about prices, stock, appointments and orders and get automatic rule-based replies from a small fictional product list. Orders and bookings appear in a side panel.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--wbg:#efeae2;--top:#008069;--in:#fff;--out:#d9fdd3;--ink:#111b21;--mut:#667781}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f4f5f6;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);padding:0}.info{padding:16px}.chat{border-radius:0!important;border:0!important;height:100dvh!important}}
+h1{font-size:30px;line-height:1.1;margin:0 0 8px}
+.chat{display:flex;flex-direction:column;height:min(720px,88vh);border:10px solid #111;border-radius:34px;overflow:hidden;background:var(--wbg);box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.top{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--top);color:#fff}
+.av{width:38px;height:38px;border-radius:50%;background:#dfe5e7;color:var(--top);display:grid;place-items:center;font-weight:800}
+.top small{display:block;opacity:.85;font-size:13px}
+#log{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23999' stroke-opacity='.18' stroke-width='1.5'%3E%3Ccircle cx='14' cy='14' r='5'/%3E%3Cpath d='M50 10l8 8m0-8l-8 8'/%3E%3Crect x='40' y='48' width='12' height='9' rx='2'/%3E%3Cpath d='M10 55q6-8 12 0t12 0'/%3E%3C/g%3E%3C/svg%3E")}
+.m{max-width:82%;padding:6px 9px 4px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.4;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.meta{float:right;font-size:11px;color:var(--mut);margin:6px 0 -2px 10px}
+.meta b{color:#53bdeb;font-weight:400}
+.u{align-self:flex-end;background:var(--out);border-top-right-radius:2px}
+.b{align-self:flex-start;background:var(--in);border-top-left-radius:2px}
+.t{align-self:center;font-size:12.5px;background:#ffeecd;padding:5px 10px;border-radius:8px;box-shadow:none}
+.typing{color:var(--mut);font-style:italic}
+.chips{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;scrollbar-width:none}
+button,input{font:inherit}
+.chips button{flex:none;border:1px solid #d1d7db;background:#fff;color:var(--top);border-radius:99px;padding:7px 12px;font-size:14px;cursor:pointer;min-height:38px}
+form{display:flex;gap:8px;padding:8px 10px 12px;background:#f0f2f5}
+form input{flex:1;font-size:16px;padding:10px 16px;border-radius:24px;border:0;background:#fff;min-height:44px}
+.go{background:#00a884;border:0;border-radius:50%;width:46px;height:46px;flex:none;cursor:pointer;display:grid;place-items:center}
+.go svg{width:22px;height:22px;fill:#fff}
+.go:disabled{opacity:.5}
+:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+.card{background:#fff;border:1px solid #e3e5e8;border-radius:14px;padding:16px;margin-top:16px}
+.card h2{font-size:17px;margin:0 0 8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #eceef0;vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:13px}
+.mut{color:var(--mut);font-size:14px}
+.tag{display:inline-block;background:#e7f6ef;color:#00704a;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:600}
+ol{padding-left:20px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="chat">
+    <div class="top"><div class="av">G</div><div><strong>Groothandel assistent</strong><small id="status">online</small></div></div>
+    <div id="log" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <form id="f"><input id="q" autocomplete="off" placeholder="Bericht" aria-label="Bericht" maxlength="600"><button class="go" id="send" aria-label="Verstuur"><svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button></form>
+  </div>
+  <div class="info">
+    <span class="tag">Testomgeving</span>
+    <h1>Probeer de automatische assistent zoals uw klanten hem zouden gebruiken</h1>
+    <p class="mut">Stel vragen over prijzen, voorraad, levertijd of een afspraak, of plaats een bestelling. De assistent werkt alleen met de 3 fictieve producten hieronder. Later komen deze gegevens rechtstreeks uit Odoo.</p>
+    <div class="card"><h2>Producten in de test</h2><div id="prod" class="mut">Laden…</div></div>
+    <div class="card"><h2>Wat de assistent voor u heeft vastgelegd</h2><div id="rows" class="mut">Nog niets. Plaats een bestelling of maak een afspraak in de chat.</div><p class="mut" style="margin-bottom:0">Alleen u ziet deze gegevens. In het echte systeem komt elke bestelling als concept-offerte in Odoo, zodat uw team hem nog bevestigt.</p></div>
+    <div class="card"><h2>Ideeën om te testen</h2><ol class="mut"><li>Vraag naar allesreiniger: die is uitverkocht.</li><li>Bestel 3 zakken koffie: het minimum is 5.</li><li>Bestel 20 dozen bekers: dan geldt de staffelprijs.</li><li>Vraag om een afspraak en kies een tijd.</li></ol></div>
+  </div>
+</div>
+<script>
+{
+const P=[
+ {sku:"DEMO-001",name:"Koffiebonen Espresso 1 kg",short:"espresso koffiebonen",keys:["koffie","espresso","bonen","coffee"],price:14.50,tier:12.95,stock:120,lead:2,min:5,unit:"zakken"},
+ {sku:"DEMO-002",name:"Allesreiniger 5 liter",short:"allesreiniger 5 liter",keys:["allesreiniger","reiniger","schoonmaak","cleaner"],price:8.75,tier:7.60,stock:0,lead:7,min:4,unit:"cans"},
+ {sku:"DEMO-003",name:"Papieren bekers 180 ml (doos 1000 st.)",short:"papieren bekers (doos 1000 st.)",keys:["beker","bekers","cups"],price:32.00,tier:28.50,stock:45,lead:3,min:1,unit:"dozen"}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>"€ "+Number(n).toFixed(2).replace(".",",");
+let rows=[];try{rows=JSON.parse(localStorage.getItem("gd_rows")||"[]");}catch(e){}
+const save=()=>{try{localStorage.setItem("gd_rows",JSON.stringify(rows));}catch(e){}};
+function slots(){const out=[],d=new Date(),t=["10:00","14:00","15:30"];while(out.length<6){d.setDate(d.getDate()+1);const w=d.getDay();if(w===0||w===6)continue;const day=d.toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"});for(const x of t){const s=day+" "+x;if(!rows.some(r=>r.slot===s)&&out.length<6)out.push(s);}}return out;}
+function add(cls,text,btns){const d=document.createElement("div");d.className="m "+cls;const t=document.createElement("span");t.textContent=text;d.appendChild(t);if(cls!=="t"){const m=document.createElement("span");m.className="meta";m.innerHTML=new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})+(cls==="u"?" <b>✓✓</b>":"");d.appendChild(m);}$("log").appendChild(d);setChips(btns);$("log").scrollTop=1e9;}
+const START=["Wat kost de espresso koffie?","Hebben jullie allesreiniger op voorraad?","Ik wil 20 dozen bekers bestellen","Kan ik langskomen in de showroom?"];
+function setChips(b){b=b||(state.step?[]:START);$("chips").innerHTML=b.map(e=>`<button type="button">${esc(e)}</button>`).join("");}
+function drawProducts(){$("prod").className="";$("prod").innerHTML=`<table><thead><tr><th>Product</th><th>Prijs</th><th>Vanaf 10</th><th>Voorraad</th></tr></thead><tbody>${P.map(p=>`<tr><td>${esc(p.name)}</td><td>${eur(p.price)}</td><td>${eur(p.tier)}</td><td>${p.stock}</td></tr>`).join("")}</tbody></table><p class="mut" style="margin:8px 0 0">Prijzen excl. btw.</p>`;}
+function drawRows(){if(!rows.length)return;$("rows").className="";$("rows").innerHTML=`<table><thead><tr><th>Type</th><th>Klant</th><th>Details</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.type)}</td><td>${esc(r.klant)}</td><td>${esc(r.detail)}<br><span class="mut">${esc(r.contact)}</span></td></tr>`).join("")}</tbody></table>`;}
+let state={};
+const has=(t,ws)=>ws.some(w=>t.includes(w));
+const findP=t=>P.find(p=>p.keys.some(k=>t.includes(k)));
+const qty=t=>{const m=t.match(/\b(\d{1,5})\b/);return m?parseInt(m[1],10):null;};
+function priceText(p){return `${p.name} kost ${eur(p.price)} per stuk excl. btw. Vanaf 10 stuks betaalt u ${eur(p.tier)} per stuk. Minimale afname: ${p.min}.`;}
+function stockText(p){return p.stock>0?`Ja, we hebben ${p.stock} ${p.unit} ${p.short} op voorraad. Levertijd ${p.lead} werkdagen.`:`Helaas, ${p.short} is op dit moment uitverkocht. Nieuwe voorraad is binnen ongeveer ${p.lead} werkdagen leverbaar; u kunt wel alvast bestellen.`;}
+function startOrder(p,n){
+  if(!n){state={step:"qty",p};return [`Hoeveel ${p.unit} ${p.short} wilt u bestellen? (minimaal ${p.min})`];}
+  if(n<p.min){state={step:"qty",p};return [`Voor ${p.short} is de minimale afname ${p.min}. Hoeveel wilt u bestellen?`];}
+  const unit=n>=10?p.tier:p.price,tot=unit*n;
+  state={step:"confirm",p,n,tot};
+  const lev=p.stock>=n?`Levertijd ${p.lead} werkdagen.`:`Let op: niet alles is op voorraad, levertijd ongeveer ${p.lead+5} werkdagen.`;
+  return [`${n}× ${p.short} à ${eur(unit)} = ${eur(tot)} excl. btw${n>=10?" (staffelprijs)":""}. ${lev} Klopt dit?`,["Ja, klopt","Nee"]];
+}
+function reply(raw){
+  const t=raw.toLowerCase().trim();
+  const yes=/^(ja|yes|klopt|ok|oké|prima|goed|graag)/.test(t), no=/^(nee|no|niet|annuleer|stop)/.test(t);
+  if(state.step&&has(t,["stop","annuleer","opnieuw"])){state={};return ["Geen probleem, ik heb het geannuleerd. Waar kan ik u verder mee helpen?"];}
+  switch(state.step){
+    case "qty":{const n=qty(t);if(n)return startOrder(state.p,n);return ["Kunt u het aantal als getal typen, bijvoorbeeld 10?"];}
+    case "confirm": if(yes){state.step="company";return ["Top! Wat is de naam van uw bedrijf?"];} if(no){state={};return ["Geen probleem. Wilt u een ander aantal of product? Typ bijvoorbeeld: 15 dozen bekers bestellen."];} return ["Klopt de bestelling? Antwoord met ja of nee.",["Ja, klopt","Nee"]];
+    case "company": state.klant=raw.trim().slice(0,80);state.step="contact";return ["Op welk e-mailadres of telefoonnummer kunnen we u bereiken?"];
+    case "contact":{
+      const s=state;
+      if(s.slot){rows.push({type:"Afspraak",klant:s.klant,contact:raw.trim().slice(0,80),detail:s.slot,slot:s.slot});save();drawRows();state={};return [`Uw afspraak staat vast op ${s.slot}. U ontvangt een bevestiging. Tot dan!`];}
+      rows.push({type:"Bestelling",klant:s.klant,contact:raw.trim().slice(0,80),detail:`${s.n}× ${s.p.name}, ${eur(s.tot)} excl. btw`});save();drawRows();state={};
+      return [`Dank u wel! Uw bestelling (${s.n}× ${s.p.short}, ${eur(s.tot)} excl. btw) is doorgestuurd. Ons verkoopteam bevestigt hem zo snel mogelijk.`];}
+    case "slot":{const s=slots().find(x=>t.includes(x.toLowerCase()));if(!s)return ["Kies een van de tijden hieronder.",slots().slice(0,4)];state={step:"apname",slot:s};return [`${s}, genoteerd. Op welke naam of bedrijf mag ik de afspraak zetten?`];}
+    case "apname": state.klant=raw.trim().slice(0,80);state.step="contact";return ["En op welk e-mailadres of telefoonnummer kunnen we u bereiken?"];
+  }
+  const p=findP(t),n=qty(t);
+  if(has(t,["afspraak","langskomen","showroom","bezoek","bellen","terugbellen","appointment"])){state={step:"slot"};return ["Natuurlijk! Dit zijn de eerstvolgende vrije momenten. Welke past u?",slots().slice(0,4)];}
+  if(has(t,["bestel","order","kopen","afnemen","wil graag","ik wil"])){if(p)return startOrder(p,n);state={};return ["Wat wilt u bestellen? We hebben espresso koffiebonen, allesreiniger en papieren bekers.",["Koffie bestellen","Bekers bestellen","Allesreiniger bestellen"]];}
+  if(p&&has(t,["voorraad","op voorraad","leverbaar","beschikbaar","levertijd","hebben jullie","stock"]))return [stockText(p)];
+  if(p&&has(t,["prijs","kost","kosten","wat is","price","€"]))return [priceText(p)];
+  if(p)return [priceText(p)+" "+stockText(p)];
+  if(has(t,["producten","assortiment","wat verkopen","aanbod","prijslijst"]))return ["We hebben: "+P.map(x=>`${x.short} (${eur(x.price)})`).join(", ")+". Alle prijzen excl. btw."];
+  if(has(t,["openingstijd","open","geopend"]))return ["We zijn open van maandag t/m vrijdag, 8:00 tot 17:00."];
+  if(has(t,["bezorg","levering","verzend","leveren"]))return ["We leveren door heel Nederland. De levertijd hangt af van het product, meestal 2 tot 3 werkdagen als het op voorraad is."];
+  if(/^(hoi|hallo|hey|goedemorgen|goedemiddag|goedenavond|dag)\b/.test(t))return ["Hallo! Waarmee kan ik u helpen? U kunt vragen naar prijzen, voorraad, een afspraak of een bestelling."];
+  if(has(t,["bedankt","dank","thanks"]))return ["Graag gedaan! Nog iets anders?"];
+  return ["Dat weet ik helaas niet zeker. Een collega neemt graag contact met u op. U kunt ook vragen naar prijzen, voorraad, een afspraak of een bestelling.",["Afspraak maken","Wat zijn jullie producten?"]];
+}
+function ask(){const q=$("q").value.trim();if(!q)return;$("q").value="";add("u",q);setChips([]);$("status").textContent="aan het typen…";const [txt,btns]=reply(q);setTimeout(()=>{add("b",txt,btns);$("status").textContent="online";},600+Math.min(900,txt.length*6));}
+$("chips").addEventListener("click",e=>{if(e.target.tagName==="BUTTON"){$("q").value=e.target.textContent;ask();}});
+$("f").addEventListener("submit",e=>{e.preventDefault();ask();});
+drawProducts();drawRows();
+add("b","Goedendag! Ik ben de digitale assistent van de groothandel. Ik help u met prijzen, voorraad, afspraken en bestellingen. Waar kan ik mee helpen?");
+}
+</script>
+</body>
+</html>
