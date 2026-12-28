@@ -297,7 +297,7 @@ async function send(text) {
   const dots = document.createElement("div");
   dots.className = "msg bot dots"; dots.innerHTML = "<i></i><i></i><i></i>";
   $("log").append(dots); $("status").textContent = "aan het typen…"; toEnd();
-  let error = null;
+  let error = null, saved = false;
   try {
     let d = await fetch(API, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ session: mine, text }) }).then((r) => r.json()).catch(() => ({ error: "network" }));
     // The connection can drop while the assistant is still working. The answer is then waiting on the server.
@@ -308,7 +308,7 @@ async function send(text) {
     }
     if (mine !== session) return;
     if (d.done) { busy = false; drawChat(d.done); }
-    else if (d.reply) { dots.remove(); bubble("bot", d.reply, d.at); cards(d.cards); shown = before + 2; }
+    else if (d.reply) { dots.remove(); bubble("bot", d.reply, d.at); cards(d.cards); shown = before + 2; saved = d.cards.length > 0; }
     else error = d.error;
   } finally {
     if (mine === session) {
@@ -317,7 +317,7 @@ async function send(text) {
       busy = false; $("send").disabled = false; $("status").textContent = "AI-assistent";
       toEnd();
       if (matchMedia("(hover:hover)").matches) $("text").focus();
-      if (!error) load(false);
+      if (saved) load(false);
     }
   }
 }
