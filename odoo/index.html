@@ -50,6 +50,7 @@ p{margin:0}
 .dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
 @keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}}
+#log,.scroll{scrollbar-width:thin;scrollbar-color:#aab5af transparent}
 .chips{display:flex;gap:7px;padding:8px 12px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1px solid #c5d3cd;background:#fff;color:var(--green);border-radius:99px;padding:7px 13px;font-size:14px;min-height:38px}
@@ -239,8 +240,13 @@ function drawChat(chat) {
   toEnd();
 }
 function drawChips(records) {
-  const order = records.find((r) => r.type === "order" && r.open), visit = records.find((r) => r.type === "appointment" && r.open);
-  const list = [...(order ? ["Verdubbel mijn bestelling", "Wat is de status van mijn bestelling?", "Annuleer mijn bestelling"] : []), ...(visit ? ["Verzet mijn afspraak naar een dag later"] : [])];
+  const has = (type, test) => records.some((r) => r.type === type && test(r)), open = (r) => r.open, confirmed = (r) => r.status === "bevestigd";
+  const list = [
+    ...(has("order", open) ? ["Verdubbel mijn bestelling"] : []),
+    ...(has("order", open) || has("order", confirmed) ? ["Wat is de status van mijn bestelling?"] : []),
+    ...(has("order", open) ? ["Annuleer mijn bestelling"] : []),
+    ...(has("appointment", open) ? ["Verzet mijn afspraak naar een dag later"] : []),
+  ];
   $("chips").innerHTML = (list.length ? list : START).map((t) => `<button type="button">${esc(t)}</button>`).join("");
 }
 function drawRecords(records) {
