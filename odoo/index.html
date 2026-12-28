@@ -7,12 +7,14 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b6b57">
 <title>Proefkoppeling: AI-assistent en Odoo</title>
+<meta property="og:title" content="Proefkoppeling: AI-assistent en Odoo">
+<meta property="og:description" content="Chat met de assistent zoals uw klanten dat zouden doen. Bestellingen en afspraken staan meteen in Odoo.">
 <style>
 :root{color-scheme:light;--green:#0b6b57;--green-soft:#e3f1ec;--ink:#14231f;--mut:#5b6b66;--line:#dfe5e2;--page:#f3f5f3;--wall:#ece5da;--sent:#d8f7cf;--warn:#8a5a00;--warn-soft:#fdf0d3}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
-button,input{font:inherit;color:inherit}
+button,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid #f2a900;outline-offset:2px}
 [hidden]{display:none!important}
@@ -33,7 +35,7 @@ p{margin:0}
 .bar strong{display:block;line-height:1.25}
 .bar small{display:block;font-size:13px;opacity:.9;line-height:1.3}
 .bar .new{margin-left:auto;flex:none;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:8px 13px;font-size:14px;min-height:38px}
-.bar .new:hover{background:rgba(255,255,255,.24)}
+.bar .new:hover{background:rgba(0,0,0,.2)}
 #log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px 10px;display:flex;flex-direction:column;gap:7px}
 .msg{max-width:84%;padding:7px 10px 5px;border-radius:12px;font-size:15px;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px rgba(20,35,31,.1)}
 .msg time{float:right;margin:7px 0 0 12px;font-size:11px;line-height:1;color:var(--mut)}
@@ -55,12 +57,11 @@ p{margin:0}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1px solid #c5d3cd;background:#fff;color:var(--green);border-radius:99px;padding:7px 13px;font-size:14px;min-height:38px}
 .chips button:hover{background:var(--green-soft)}
-form{display:flex;gap:8px;padding:6px 10px 12px}
-form input{flex:1;font-size:16px;padding:10px 17px;border:0;border-radius:24px;background:#fff;min-height:46px}
-form input:focus-visible{outline:2px solid var(--green);outline-offset:0}
+form{display:flex;align-items:flex-end;gap:8px;padding:6px 10px 12px}
+form textarea{flex:1;font-size:16px;line-height:24px;padding:11px 17px;border:0;border-radius:23px;background:#fff;min-height:46px;max-height:166px;resize:none;scrollbar-width:thin}
+form textarea:focus-visible{outline:2px solid var(--green);outline-offset:0}
 form button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:var(--green);display:grid;place-items:center}
 form button svg{width:21px;height:21px;fill:#fff}
-form button:disabled{opacity:.45}
 
 /* What is in Odoo, ideas and products */
 .side{display:grid;gap:32px;padding-top:6px}
@@ -147,7 +148,7 @@ tbody th{background:#f7f9f8;font-size:13px;font-weight:600;color:var(--mut)}
     </div>
     <div id="log" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
-    <form id="form"><input id="text" autocomplete="off" enterkeyhint="send" placeholder="Typ uw bericht" aria-label="Uw bericht" maxlength="1000"><button id="send" aria-label="Verstuur"><svg viewBox="0 0 24 24"><path d="M3 20.5 21.500 12 3 3.500v6.600l12 1.900-12 1.900z"/></svg></button></form>
+    <form id="form"><textarea id="text" rows="1" autocomplete="off" enterkeyhint="send" placeholder="Typ uw bericht" aria-label="Uw bericht"></textarea><button id="send" aria-label="Verstuur"><svg viewBox="0 0 24 24"><path d="M3 20.5 21.500 12 3 3.500v6.600l12 1.900-12 1.900z"/></svg></button></form>
   </section>
 
   <div class="side">
@@ -191,6 +192,7 @@ let session = store.get();
 if (!session) store.set(session = newId());
 
 let busy = false, shown = 0; // shown = number of messages of this chat that are on the screen
+let waiting = []; // what the customer sent while the assistant was still answering
 
 const START = ["Welke koffiebonen hebben jullie?", "Ik wil 20 dozen bekers bestellen", "Hebben jullie allesreiniger van 5 liter?", "Kan ik langskomen in de showroom?"];
 const IDEAS = [
@@ -272,6 +274,7 @@ const PROBLEM = {
   busy: "De assistent is nog bezig met uw vorige bericht. Probeer het zo nog eens.",
   crowded: "Het is even druk. Probeer het over een minuut opnieuw.",
   ai_unavailable: "De AI-assistent is tijdelijk niet beschikbaar. Laat het Batuhan even weten.",
+  too_long: "Uw bericht is te lang (maximaal 4.000 tekens). Verstuur het in twee delen.",
   daily_cap: "Het maximum aantal testberichten voor vandaag is bereikt. Morgen kunt u weer verder.",
 };
 const problem = (code) => PROBLEM[code] || "Er ging iets mis. Probeer het nog eens.";
@@ -294,11 +297,20 @@ async function load(redraw) {
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// The input grows with the text, up to the maximum in the style.
+const grow = () => { const el = $("text"); el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; };
+const setText = (text) => { $("text").value = text; grow(); };
+
 async function send(text) {
   text = text.trim();
-  if (!text || busy) return;
-  busy = true; $("send").disabled = true; $("text").value = "";
+  if (!text) return;
   show("chat");
+  setText("");
+  if (busy) { // as on WhatsApp: the next message can go before the answer is there
+    waiting.push({ text, el: bubble("me", text, Date.now()) });
+    return toEnd();
+  }
+  busy = true;
   const mine = session, before = shown, sent = bubble("me", text, Date.now());
   const dots = document.createElement("div");
   dots.className = "msg bot dots"; dots.innerHTML = "<i></i><i></i><i></i>";
@@ -319,8 +331,11 @@ async function send(text) {
   } finally {
     if (mine === session) {
       dots.remove();
-      if (error) { sent.remove(); $("text").value = text; note(error === "network" ? "Geen verbinding. Uw bericht is niet verstuurd." : problem(error)); }
-      busy = false; $("send").disabled = false; $("status").textContent = "AI-assistent";
+      const next = waiting.map((w) => { w.el.remove(); return w.text; }).join("\n");
+      waiting = [];
+      busy = false; $("status").textContent = "AI-assistent";
+      if (error) { sent.remove(); setText([text, next, $("text").value].filter(Boolean).join("\n")); note(error === "network" ? "Geen verbinding. Uw bericht is niet verstuurd." : problem(error)); }
+      else if (next) send(next);
       toEnd();
       if (matchMedia("(hover:hover)").matches) $("text").focus();
       if (saved) load(false);
@@ -338,10 +353,12 @@ $("ideas").innerHTML = IDEAS.map(([q, why]) => `<button type="button" data-q="${
 $("ideas").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) send(b.dataset.q); });
 $("chips").addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") send(e.target.textContent); });
 $("form").addEventListener("submit", (e) => { e.preventDefault(); send($("text").value); });
+$("text").addEventListener("input", grow);
+$("text").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($("text").value); } });
 $("refresh").addEventListener("click", () => load(false));
 $("new").addEventListener("click", () => {
   store.set(session = newId());
-  busy = false; $("send").disabled = false; $("status").textContent = "AI-assistent";
+  busy = false; waiting = []; $("status").textContent = "AI-assistent";
   drawChat([]); drawRecords([]); drawChips([]);
 });
 // Back from another app or from the quotation: show what changed in Odoo meanwhile.
